@@ -2,6 +2,8 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const dotenv = require("dotenv");
 dotenv.config();
+const { OAuth2Client } = require("google-auth-library");
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const usermodel = require("../models/user.model");
 const register = async (req, res) => {
   const { name, email, password } = req.body;
@@ -26,6 +28,12 @@ const login = async (req, res) => {
     if (!user) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
+    if (user.provider === "google") {
+      return res.status(400).json({
+        message:
+          "This account uses Google Sign-In. Please continue with Google.",
+      });
+    }
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid email or password" });
@@ -43,4 +51,58 @@ const login = async (req, res) => {
       .json({ message: "Error logging in user", error: error.message });
   }
 };
-module.exports = { register, login };
+const googleLogin = async (req, res) => {
+  try {
+    const { credential } = req.body;
+
+    const ticket = await client.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+
+    const { sub, name, email, picture } = payload;
+
+    let user = await usermodel.findOne({ email });
+
+    if (!user) {
+      user = await usermodel.create({
+        name,
+        email,
+        googleId: sub,
+        profilePic: picture,
+        provider: "google",
+        isVerified: true,
+      });
+    }
+
+    const token = jwt.sign(
+      {
+        id: user._id,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "1h",
+      },
+    );
+
+    res.cookie("token", token, {
+      httpOnly: true,
+    });
+
+    return res.status(200).json({
+      message: "Google login successful",
+      token,
+      user,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Google login failed",
+      error: error.message,
+    });
+  }
+};
+module.exports = { register, login, googleLogin };
