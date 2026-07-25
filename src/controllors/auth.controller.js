@@ -6,13 +6,14 @@ const { OAuth2Client } = require("google-auth-library");
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const usermodel = require("../models/user.model");
 const register = async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, role } = req.body;
   const hashedPassword = await bcrypt.hash(password, 10);
   try {
     const user = await usermodel.create({
       name,
       email,
       password: hashedPassword,
+      role,
     });
     res.status(201).json({ message: "User registered successfully", user });
   } catch (error) {
@@ -51,19 +52,79 @@ const login = async (req, res) => {
       .json({ message: "Error logging in user", error: error.message });
   }
 };
+// const googleLogin = async (req, res) => {
+//   try {
+//     const { credential } = req.body;
+
+//     const ticket = await client.verifyIdToken({
+//       idToken: credential,
+//       audience: process.env.GOOGLE_CLIENT_ID,
+//     });
+
+//     const payload = ticket.getPayload();
+
+//     const { sub, name, email, picture } = payload;
+
+//     let user = await usermodel.findOne({ email });
+
+//     if (!user) {
+//       user = await usermodel.create({
+//         name,
+//         email,
+//         googleId: sub,
+//         profilePic: picture,
+//         provider: "google",
+//         isVerified: true,
+//       });
+//     }
+
+//     const token = jwt.sign(
+//       {
+//         id: user._id,
+//         role: user.role,
+//       },
+//       process.env.JWT_SECRET,
+//       {
+//         expiresIn: "1h",
+//       },
+//     );
+
+//     res.cookie("token", token, {
+//       httpOnly: true,
+//     });
+
+//     return res.status(200).json({
+//       message: "Google login successful",
+//       token,
+//       user,
+//     });
+//   } catch (error) {
+//     console.error(error);
+//     return res.status(500).json({
+//       message: "Google login failed",
+//       error: error.message,
+//     });
+//   }
+// };
 const googleLogin = async (req, res) => {
   try {
-    const { credential } = req.body;
+    const { access_token } = req.body;
 
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    // 1. fetch user info from Google
+    const response = await fetch(
+      "https://www.googleapis.com/oauth2/v3/userinfo",
+      {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+        },
+      },
+    );
 
-    const payload = ticket.getPayload();
+    const payload = await response.json();
 
     const { sub, name, email, picture } = payload;
 
+    // 2. find or create user
     let user = await usermodel.findOne({ email });
 
     if (!user) {
@@ -77,15 +138,11 @@ const googleLogin = async (req, res) => {
       });
     }
 
+    // 3. create JWT
     const token = jwt.sign(
-      {
-        id: user._id,
-        role: user.role,
-      },
+      { id: user._id, role: user.role },
       process.env.JWT_SECRET,
-      {
-        expiresIn: "1h",
-      },
+      { expiresIn: "1h" },
     );
 
     res.cookie("token", token, {

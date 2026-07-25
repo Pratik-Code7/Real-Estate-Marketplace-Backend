@@ -1,14 +1,22 @@
 const express = require("express");
+const cors = require("cors");
 const app = express();
 const cookieParser = require("cookie-parser");
 const connectDB = require("./db/db");
 connectDB();
-app.use(cookieParser());
 app.use(express.json());
-
+app.use(cookieParser());
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 const authRoutes = require("./routes/auth.route");
 const FavRoutes = require("./routes/favorite.route");
+const listingRoute = require("./routes/listing.route");
 // const PropertyRoutes = require("./routes/Property.route");
+app.use("/api/listing", listingRoute);
 app.use("/api/auth", authRoutes);
 app.use("/api/favorites", FavRoutes);
 // app.use("/api/properties", PropertyRoutes);
