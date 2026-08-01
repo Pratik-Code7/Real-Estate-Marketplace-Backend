@@ -15,10 +15,13 @@ app.use(
 const authRoutes = require("./routes/auth.route");
 const FavRoutes = require("./routes/favorite.route");
 const listingRoute = require("./routes/listing.route");
-// const PropertyRoutes = require("./routes/Property.route");
+const PropertyRoutes = require("./routes/property.route");
 app.use("/api/listing", listingRoute);
 app.use("/api/auth", authRoutes);
+const uploadRoute = require("./routes/upload.route");
+
+app.use("/api", uploadRoute);
 app.use("/api/favorites", FavRoutes);
-// app.use("/api/properties", PropertyRoutes);
+app.use("/api/property", PropertyRoutes);
 
 module.exports = app;

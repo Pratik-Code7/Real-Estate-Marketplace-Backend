@@ -29,7 +29,8 @@ const propertySchema = new mongoose.Schema(
       required: true,
     },
     status: {
-      type: Boolean,
+      type: String,
+      enum: ["For Rent", "For Sale"],
       required: true,
     },
   },

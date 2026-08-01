@@ -22,3 +22,8 @@ const dis = async (req, res) => {
   const display = await propertymodel.find();
   res.status(200).json(display);
 };
+module.exports = {
+  add,
+  del,
+  dis,
+};

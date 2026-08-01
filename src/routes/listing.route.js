@@ -1,5 +1,5 @@
 const express = require("express");
-const { searchProperties } = require("../controllors/listing.controller");
+const { searchProperties } = require("../controllers/listing.controller");
 
 const router = express.Router();
 
