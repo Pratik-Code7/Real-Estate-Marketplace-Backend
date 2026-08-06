@@ -1,5 +1,21 @@
 const Property = require("../models/property.model");
 
+const getAllProperties = async (req, res) => {
+  try {
+    const properties = await Property.find().sort({ createdAt: -1 }).limit(12);
+    res.status(200).json({
+      success: true,
+      count: properties.length,
+      properties,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 const searchProperties = async (req, res) => {
   try {
     const { location, propertyType, price, bedrooms, bathrooms, facilities } =
@@ -17,7 +33,7 @@ const searchProperties = async (req, res) => {
 
     // Property Type
     if (propertyType && propertyType !== "All") {
-      filter.propertyType = propertyType;
+      filter.type = propertyType;
     }
 
     // Maximum Price
@@ -29,12 +45,12 @@ const searchProperties = async (req, res) => {
 
     // Bedrooms
     if (bedrooms && bedrooms !== "Any") {
-      filter.bedrooms = Number(bedrooms);
+      filter.bedroom = Number(bedrooms);
     }
 
     // Bathrooms
     if (bathrooms && bathrooms !== "Any") {
-      filter.bathrooms = Number(bathrooms);
+      filter.bathroom = Number(bathrooms);
     }
 
     // Facilities
@@ -57,4 +73,4 @@ const searchProperties = async (req, res) => {
     });
   }
 };
-module.exports = { searchProperties };
+module.exports = { searchProperties, getAllProperties };

@@ -57,60 +57,6 @@ const login = async (req, res) => {
       .json({ message: "Error logging in user", error: error.message });
   }
 };
-// const googleLogin = async (req, res) => {
-//   try {
-//     const { credential } = req.body;
-
-//     const ticket = await client.verifyIdToken({
-//       idToken: credential,
-//       audience: process.env.GOOGLE_CLIENT_ID,
-//     });
-
-//     const payload = ticket.getPayload();
-
-//     const { sub, name, email, picture } = payload;
-
-//     let user = await usermodel.findOne({ email });
-
-//     if (!user) {
-//       user = await usermodel.create({
-//         name,
-//         email,
-//         googleId: sub,
-//         profilePic: picture,
-//         provider: "google",
-//         isVerified: true,
-//       });
-//     }
-
-//     const token = jwt.sign(
-//       {
-//         id: user._id,
-//         role: user.role,
-//       },
-//       process.env.JWT_SECRET,
-//       {
-//         expiresIn: "1h",
-//       },
-//     );
-
-//     res.cookie("token", token, {
-//       httpOnly: true,
-//     });
-
-//     return res.status(200).json({
-//       message: "Google login successful",
-//       token,
-//       user,
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     return res.status(500).json({
-//       message: "Google login failed",
-//       error: error.message,
-//     });
-//   }
-// };
 const googleLogin = async (req, res) => {
   try {
     const { access_token } = req.body;
