@@ -11,4 +11,5 @@ router.delete(
   authOwner,
   favoriteController.removeByProperty,
 );
+router.get("/total-likes", authOwner, favoriteController.getTotalLikes);
 module.exports = router;

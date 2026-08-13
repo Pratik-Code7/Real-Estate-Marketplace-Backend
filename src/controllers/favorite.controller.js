@@ -1,5 +1,5 @@
 const favoritemodel = require("../models/favorite.model");
-
+const Property = require("../models/property.model");
 const add = async (req, res) => {
   const { propertyId } = req.body;
 
@@ -57,6 +57,28 @@ const dis = async (req, res) => {
   }
 };
 
+const getTotalLikes = async (req, res) => {
+  try {
+    const properties = await Property.find({
+      postedBy: req.user.id,
+    }).select("_id");
+
+    const propertyIds = properties.map((property) => property._id);
+
+    const totalLikes = await favoritemodel.countDocuments({
+      property: { $in: propertyIds },
+    });
+
+    res.status(200).json({
+      totalLikes,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Error counting favorites",
+      error: error.message,
+    });
+  }
+};
 const checkFavorite = async (req, res) => {
   const { propertyId } = req.params;
   try {
@@ -87,4 +109,11 @@ const removeByProperty = async (req, res) => {
   }
 };
 
-module.exports = { add, del, dis, checkFavorite, removeByProperty };
+module.exports = {
+  add,
+  del,
+  dis,
+  checkFavorite,
+  removeByProperty,
+  getTotalLikes,
+};

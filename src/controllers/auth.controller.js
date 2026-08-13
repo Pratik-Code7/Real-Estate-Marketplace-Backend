@@ -5,6 +5,9 @@ dotenv.config();
 const { OAuth2Client } = require("google-auth-library");
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const usermodel = require("../models/user.model");
+const propertymodel = require("../models/property.model");
+const favoritemodel = require("../models/favorite.model");
+
 const register = async (req, res) => {
   const { name, email, password, role } = req.body;
   const hashedPassword = await bcrypt.hash(password, 10);
@@ -138,4 +141,9 @@ const logout = (req, res) => {
     message: "Logged out successfully",
   });
 };
-module.exports = { register, login, googleLogin, getMe, logout };
+const admin = async (req, res) => {
+  const users = await usermodel.findById(req.user.id);
+  const properties = await propertymodel.find({ postedBy: req.user.id });
+  const favorites = await favoritemodel.find({ user: req.user.id });
+};
+module.exports = { register, login, googleLogin, getMe, logout, admin };

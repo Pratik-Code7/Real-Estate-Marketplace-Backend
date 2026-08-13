@@ -16,6 +16,7 @@ const authRoutes = require("./routes/auth.route");
 const FavRoutes = require("./routes/favorite.route");
 const listingRoute = require("./routes/listing.route");
 const PropertyRoutes = require("./routes/property.route");
+const adminRoutes = require("./routes/admin.route");
 app.use("/api/listing", listingRoute);
 app.use("/api/auth", authRoutes);
 const uploadRoute = require("./routes/upload.route");
@@ -23,5 +24,6 @@ const uploadRoute = require("./routes/upload.route");
 app.use("/api", uploadRoute);
 app.use("/api/favorites", FavRoutes);
 app.use("/api/property", PropertyRoutes);
+app.use("/api/admin", adminRoutes);
 
 module.exports = app;

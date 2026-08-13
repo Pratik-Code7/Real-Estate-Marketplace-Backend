@@ -1,10 +1,11 @@
 const express = require("express");
 const router = express.Router();
 const authController = require("../controllers/auth.controller");
-const { isLoggedIn } = require("../middleware/auth.middleware");
+const { isLoggedIn, authAdmin } = require("../middleware/auth.middleware");
 router.post("/register", authController.register);
 router.post("/login", authController.login);
 router.post("/google", authController.googleLogin);
 router.get("/", isLoggedIn, authController.getMe);
 router.post("/logout", authController.logout);
+router.post("/admin", authAdmin, authController.admin);
 module.exports = router;
