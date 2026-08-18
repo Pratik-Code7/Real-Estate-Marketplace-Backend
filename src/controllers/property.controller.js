@@ -44,8 +44,10 @@ const add = async (req, res) => {
       facilities,
       images: imageUrls,
       postedBy: req.user.id,
+      // Listings must be reviewed by an admin before they are published.
+      listingStatus: "Pending",
     });
-    res.status(201).json({ message: "Property added successfully" });
+    res.status(201).json({ message: "Property submitted for admin approval" });
   } catch (error) {
     console.error("Add Property Error:", error);
     res.status(500).json({ message: error.message || "Server Error" });
@@ -107,7 +109,7 @@ const getActiveListings = async (req, res) => {
   try {
     const activeListings = await propertymodel.countDocuments({
       postedBy: req.user.id,
-      listingStatus: "Active",
+      listingStatus: "Verified",
     });
 
     res.status(200).json({
@@ -166,6 +168,18 @@ const getTotalViews = async (req, res) => {
   }
 };
 
+const getLocations = async (req, res) => {
+  try {
+    const locations = await propertymodel.distinct("location");
+    // Filter out any null or empty locations, and sort alphabetically
+    const validLocations = locations.filter(loc => loc && loc.trim() !== "").sort();
+    res.status(200).json(validLocations);
+  } catch (error) {
+    console.error("Get Locations Error:", error);
+    res.status(500).json({ message: error.message || "Server Error" });
+  }
+};
+
 module.exports = {
   add,
   del,
@@ -176,4 +190,5 @@ module.exports = {
   getActiveListings,
   getTotalProperties,
   getTotalViews,
+  getLocations,
 };

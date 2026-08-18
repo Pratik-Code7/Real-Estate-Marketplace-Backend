@@ -10,11 +10,47 @@ const favoritemodel = require("../models/favorite.model");
 
 const register = async (req, res) => {
   const { name, email, password, role } = req.body;
-  const hashedPassword = await bcrypt.hash(password, 10);
+
+  // 1. Full Name Validation
+  if (!name || name.trim().length < 2) {
+    return res.status(400).json({ message: "Full name must be at least 2 characters long" });
+  }
+  const nameRegex = /^[a-zA-Z\s]+$/;
+  if (!nameRegex.test(name.trim())) {
+    return res.status(400).json({ message: "Full name can only contain letters and spaces" });
+  }
+
+  // 2. Email Validation
+  if (!email) {
+    return res.status(400).json({ message: "Email is required" });
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email.trim())) {
+    return res.status(400).json({ message: "Please enter a valid email address" });
+  }
+
   try {
+    // Check if email already exists
+    const existingUser = await usermodel.findOne({ email: email.toLowerCase().trim() });
+    if (existingUser) {
+      return res.status(400).json({ message: "An account with this email already exists" });
+    }
+
+    // 3. Password Validation
+    if (!password || password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters long" });
+    }
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
+    if (!passwordRegex.test(password)) {
+      return res.status(400).json({
+        message: "Password must contain at least one uppercase letter, one lowercase letter, and one number",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
     const user = await usermodel.create({
-      name,
-      email,
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
       password: hashedPassword,
       role,
     });

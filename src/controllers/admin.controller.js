@@ -1,5 +1,6 @@
 const usermodel = require("../models/user.model");
 const propertymodel = require("../models/property.model");
+const favoritemodel = require("../models/favorite.model");
 const bcrypt = require("bcrypt");
 
 // Get dashboard statistics
@@ -7,12 +8,17 @@ const getDashboardStats = async (req, res) => {
   try {
     const totalUsers = await usermodel.countDocuments();
     const totalProperties = await propertymodel.countDocuments();
-    const activeListings = await propertymodel.countDocuments({ listingStatus: "Active" });
-    
+    const activeListings = await propertymodel.countDocuments({
+      listingStatus: "Verified",
+    });
+
     // Calculate total views across all properties
     const properties = await propertymodel.find({});
-    const totalViews = properties.reduce((sum, prop) => sum + (prop.views || 0), 0);
-    
+    const totalViews = properties.reduce(
+      (sum, prop) => sum + (prop.views || 0),
+      0,
+    );
+
     // For bookings, we'll use a placeholder since there's no booking model yet
     const totalBookings = 0; // This would be: await bookingmodel.countDocuments();
 
@@ -52,7 +58,7 @@ const getRecentProperties = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(limit)
       .populate("postedBy", "name email");
-    
+
     const formattedProperties = properties.map((prop) => ({
       _id: prop._id,
       image: prop.images?.[0] || "",
@@ -102,7 +108,7 @@ const updateProperty = async (req, res) => {
     if (status) updateData.status = status;
     if (description !== undefined) updateData.description = description;
     if (price) updateData.price = price;
-    if (typeof negotiable === 'boolean') updateData.negotiable = negotiable;
+    if (typeof negotiable === "boolean") updateData.negotiable = negotiable;
     if (country) updateData.country = country;
     if (location) updateData.location = location;
     if (address) updateData.address = address;
@@ -116,17 +122,17 @@ const updateProperty = async (req, res) => {
     if (images) updateData.images = images;
     if (listingStatus) updateData.listingStatus = listingStatus;
 
-    const property = await propertymodel.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    ).populate("postedBy", "name email");
+    const property = await propertymodel
+      .findByIdAndUpdate(id, updateData, { new: true, runValidators: true })
+      .populate("postedBy", "name email");
 
     if (!property) {
       return res.status(404).json({ message: "Property not found" });
     }
 
-    res.status(200).json({ message: "Property updated successfully", property });
+    res
+      .status(200)
+      .json({ message: "Property updated successfully", property });
   } catch (error) {
     console.error("Update Property Error:", error);
     res.status(500).json({ message: error.message || "Server Error" });
@@ -150,42 +156,42 @@ const deleteProperty = async (req, res) => {
   }
 };
 
-// Approve property (set listing status to Active)
+// Approve property (set listing status to Verified)
 const approveProperty = async (req, res) => {
   try {
     const { id } = req.params;
-    const property = await propertymodel.findByIdAndUpdate(
-      id,
-      { listingStatus: "Active" },
-      { new: true }
-    ).populate("postedBy", "name email");
+    const property = await propertymodel
+      .findByIdAndUpdate(id, { listingStatus: "Verified" }, { new: true })
+      .populate("postedBy", "name email");
 
     if (!property) {
       return res.status(404).json({ message: "Property not found" });
     }
 
-    res.status(200).json({ message: "Property approved successfully", property });
+    res
+      .status(200)
+      .json({ message: "Property approved successfully", property });
   } catch (error) {
     console.error("Approve Property Error:", error);
     res.status(500).json({ message: error.message || "Server Error" });
   }
 };
 
-// Reject property (set listing status to Inactive)
+// Reject property (set listing status to Rejected)
 const rejectProperty = async (req, res) => {
   try {
     const { id } = req.params;
-    const property = await propertymodel.findByIdAndUpdate(
-      id,
-      { listingStatus: "Inactive" },
-      { new: true }
-    ).populate("postedBy", "name email");
+    const property = await propertymodel
+      .findByIdAndUpdate(id, { listingStatus: "Rejected" }, { new: true })
+      .populate("postedBy", "name email");
 
     if (!property) {
       return res.status(404).json({ message: "Property not found" });
     }
 
-    res.status(200).json({ message: "Property rejected successfully", property });
+    res
+      .status(200)
+      .json({ message: "Property rejected successfully", property });
   } catch (error) {
     console.error("Reject Property Error:", error);
     res.status(500).json({ message: error.message || "Server Error" });
@@ -201,9 +207,21 @@ const getUsersByRole = async (req, res) => {
     const total = tenants + landlords + admins;
 
     const roleStats = [
-      { name: "Tenants", value: tenants, percent: total ? Math.round((tenants / total) * 100) : 0 },
-      { name: "Landlords", value: landlords, percent: total ? Math.round((landlords / total) * 100) : 0 },
-      { name: "Admins", value: admins, percent: total ? Math.round((admins / total) * 100) : 0 },
+      {
+        name: "Tenants",
+        value: tenants,
+        percent: total ? Math.round((tenants / total) * 100) : 0,
+      },
+      {
+        name: "Landlords",
+        value: landlords,
+        percent: total ? Math.round((landlords / total) * 100) : 0,
+      },
+      {
+        name: "Admins",
+        value: admins,
+        percent: total ? Math.round((admins / total) * 100) : 0,
+      },
     ];
 
     res.status(200).json({
@@ -219,10 +237,57 @@ const getUsersByRole = async (req, res) => {
 // Get all users (for admin management)
 const getAllUsers = async (req, res) => {
   try {
-    const users = await usermodel.find().select("-password").sort({ createdAt: -1 });
+    const users = await usermodel
+      .find()
+      .select("-password")
+      .sort({ createdAt: -1 });
     res.status(200).json(users);
   } catch (error) {
     console.error("Get All Users Error:", error);
+    res.status(500).json({ message: error.message || "Server Error" });
+  }
+};
+
+// Get one user's profile and property listings for the admin detail view
+const getUserDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await usermodel.findById(id).select("-password -googleId");
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const properties = await propertymodel
+      .find({ postedBy: id })
+      .select(
+        "title type status price location listingStatus views images createdAt",
+      )
+      .sort({ createdAt: -1 });
+
+    const stats = properties.reduce(
+      (totals, property) => {
+        totals.totalViews += property.views || 0;
+
+        if (["Verified", "Active"].includes(property.listingStatus)) {
+          totals.activeListings += 1;
+        } else if (property.listingStatus === "Pending") {
+          totals.pendingListings += 1;
+        }
+
+        return totals;
+      },
+      {
+        totalProperties: properties.length,
+        activeListings: 0,
+        pendingListings: 0,
+        totalViews: 0,
+      },
+    );
+
+    res.status(200).json({ user, properties, stats });
+  } catch (error) {
+    console.error("Get User Details Error:", error);
     res.status(500).json({ message: error.message || "Server Error" });
   }
 };
@@ -237,14 +302,12 @@ const updateUser = async (req, res) => {
     if (name) updateData.name = name;
     if (email) updateData.email = email;
     if (role) updateData.role = role;
-    if (typeof isVerified === 'boolean') updateData.isVerified = isVerified;
+    if (typeof isVerified === "boolean") updateData.isVerified = isVerified;
     if (phone) updateData.phone = phone;
 
-    const user = await usermodel.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    ).select("-password");
+    const user = await usermodel
+      .findByIdAndUpdate(id, updateData, { new: true, runValidators: true })
+      .select("-password");
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -261,11 +324,17 @@ const updateUser = async (req, res) => {
 const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await usermodel.findByIdAndDelete(id);
+    const user = await usermodel.findById(id);
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
+
+    if (user.role === "admin") {
+      return res.status(403).json({ message: "Cannot delete an admin user" });
+    }
+
+    await usermodel.findByIdAndDelete(id);
 
     // Also delete user's properties
     await propertymodel.deleteMany({ postedBy: id });
@@ -281,11 +350,9 @@ const deleteUser = async (req, res) => {
 const verifyUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await usermodel.findByIdAndUpdate(
-      id,
-      { isVerified: true },
-      { new: true }
-    ).select("-password");
+    const user = await usermodel
+      .findByIdAndUpdate(id, { isVerified: true }, { new: true })
+      .select("-password");
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -347,12 +414,136 @@ const getRecentReviews = async (req, res) => {
     res.status(500).json({ message: error.message || "Server Error" });
   }
 };
+// Get all favorites for admin
+const getAllFavorites = async (req, res) => {
+  try {
+    const favorites = await favoritemodel
+      .find()
+      .populate("property")
+      .populate("user", "name email")
+      .sort({ createdAt: -1 });
 
+    res.status(200).json(favorites);
+  } catch (error) {
+    console.error("Get All Favorites Error:", error);
+    res.status(500).json({ message: error.message || "Server Error" });
+  }
+};
+
+// Get chart data
+const getChartData = async (req, res) => {
+  try {
+    const users = await usermodel.aggregate([
+      {
+        $match: {
+          createdAt: { $exists: true },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            year: { $year: "$createdAt" },
+            month: { $month: "$createdAt" },
+            day: { $dayOfMonth: "$createdAt" },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $sort: {
+          "_id.year": 1,
+          "_id.month": 1,
+          "_id.day": 1,
+        },
+      },
+    ]);
+
+    const properties = await propertymodel.aggregate([
+      {
+        $match: {
+          createdAt: { $exists: true },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            year: { $year: "$createdAt" },
+            month: { $month: "$createdAt" },
+            day: { $dayOfMonth: "$createdAt" },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $sort: {
+          "_id.year": 1,
+          "_id.month": 1,
+          "_id.day": 1,
+        },
+      },
+    ]);
+
+    const chartMap = {};
+
+    // Users
+    users.forEach((item) => {
+      const { year, month, day } = item._id;
+      const key = `${year}-${month}-${day}`;
+
+      chartMap[key] = {
+        date: new Date(year, month - 1, day).toLocaleDateString("en-US", {
+          month: "short",
+          day: "2-digit",
+        }),
+        users: item.count,
+        properties: 0,
+        inquiries: 0,
+        bookings: 0,
+      };
+    });
+
+    // Properties
+    properties.forEach((item) => {
+      const { year, month, day } = item._id;
+      const key = `${year}-${month}-${day}`;
+
+      if (!chartMap[key]) {
+        chartMap[key] = {
+          date: new Date(year, month - 1, day).toLocaleDateString("en-US", {
+            month: "short",
+            day: "2-digit",
+          }),
+          users: 0,
+          properties: 0,
+          inquiries: 0,
+          bookings: 0,
+        };
+      }
+
+      chartMap[key].properties = item.count;
+    });
+
+    const data = Object.values(chartMap);
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    console.error("Get Chart Data Error:", error);
+
+    res.status(500).json({
+      message: error.message || "Server Error",
+    });
+  }
+};
 module.exports = {
   getDashboardStats,
   getRecentProperties,
+  getChartData,
   getUsersByRole,
   getAllUsers,
+  getUserDetails,
   updateUser,
   deleteUser,
   verifyUser,
@@ -362,4 +553,5 @@ module.exports = {
   rejectProperty,
   getRecentInquiries,
   getRecentReviews,
+  getAllFavorites,
 };

@@ -2,10 +2,21 @@ const Property = require("../models/property.model");
 
 const getAllProperties = async (req, res) => {
   try {
-    const properties = await Property.find().sort({ createdAt: -1 }).limit(12);
+    const limit = parseInt(req.query.limit) || 6;
+    const offset = parseInt(req.query.offset) || 0;
+
+    const properties = await Property.find()
+      .sort({ createdAt: -1 })
+      .skip(offset)
+      .limit(limit);
+
+    const totalCount = await Property.countDocuments();
+
     res.status(200).json({
       success: true,
       count: properties.length,
+      total: totalCount,
+      hasMore: offset + properties.length < totalCount,
       properties,
     });
   } catch (error) {

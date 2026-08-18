@@ -108,8 +108,8 @@ const propertySchema = new mongoose.Schema(
     },
     listingStatus: {
       type: String,
-      enum: ["Active", "Inactive"],
-      default: "Active",
+      enum: ["Pending", "Verified", "Rejected"],
+      default: "Pending",
     },
   },
   { timestamps: true },
