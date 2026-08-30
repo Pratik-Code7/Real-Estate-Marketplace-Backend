@@ -54,9 +54,20 @@ const add = async (req, res) => {
   }
 };
 const del = async (req, res) => {
-  const { id } = req.params;
-  await propertymodel.deleteOne({ _id: id });
-  res.status(200).json({ message: "Property deleted successfully" });
+  try {
+    const { id } = req.params;
+    const property = await propertymodel.findById(id);
+
+    if (!property) {
+      return res.status(404).json({ message: "Property not found" });
+    }
+
+    await propertymodel.deleteOne({ _id: id });
+    res.status(200).json({ message: "Property deleted successfully" });
+  } catch (error) {
+    console.error("Delete Property Error:", error);
+    res.status(500).json({ message: error.message || "Server Error" });
+  }
 };
 
 const dis = async (req, res) => {
@@ -71,7 +82,7 @@ const getPropertyById = async (req, res) => {
       id,
       { $inc: { views: 1 } },
       { new: true },
-    );
+    ).populate("postedBy", "name email role");
     if (!property) {
       return res.status(404).json({ message: "Property not found" });
     }
@@ -85,7 +96,7 @@ const getPropertyById = async (req, res) => {
 const getPropertyByIdWithoutIncrement = async (req, res) => {
   try {
     const { id } = req.params;
-    const property = await propertymodel.findById(id);
+    const property = await propertymodel.findById(id).populate("postedBy", "name email role");
     if (!property) {
       return res.status(404).json({ message: "Property not found" });
     }

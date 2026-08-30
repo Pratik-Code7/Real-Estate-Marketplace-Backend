@@ -45,6 +45,10 @@ router.get("/reviews/recent", authAdmin, adminController.getRecentReviews);
 // Get all favorites for admin
 router.get("/favorites", authAdmin, adminController.getAllFavorites);
 
+// Bookings management
+router.get("/bookings", authAdmin, adminController.getAllBookings);
+router.patch("/bookings/:id/status", authAdmin, adminController.updateBookingStatus);
+
 // chart by me
 router.get("/chart", authAdmin, adminController.getChartData);
 router.get("/stats", authAdmin, adminController.getDashboardStats);

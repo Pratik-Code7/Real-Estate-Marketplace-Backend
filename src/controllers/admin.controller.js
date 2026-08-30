@@ -1,6 +1,8 @@
 const usermodel = require("../models/user.model");
 const propertymodel = require("../models/property.model");
 const favoritemodel = require("../models/favorite.model");
+const bookingmodel = require("../models/booking.model");
+const reviewmodel = require("../models/review.model");
 const bcrypt = require("bcrypt");
 
 // Get dashboard statistics
@@ -53,6 +55,7 @@ const getDashboardStats = async (req, res) => {
 const getRecentProperties = async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 10;
+
     const properties = await propertymodel
       .find()
       .sort({ createdAt: -1 })
@@ -64,19 +67,30 @@ const getRecentProperties = async (req, res) => {
       image: prop.images?.[0] || "",
       title: prop.title,
       location: prop.location,
-      price: `Rs. ${prop.price.toLocaleString()} / ${prop.status === "For Rent" ? "month" : "sale"}`,
-      status: prop.listingStatus,
+
+      price: `Rs. ${prop.price.toLocaleString()} / ${
+        prop.status === "For Rent" ? "month" : "sale"
+      }`,
+
+      listingStatus: prop.listingStatus,
+      status: prop.status,
       type: prop.type,
+
+      // Add views
+      views: prop.views || 0,
+
       postedBy: prop.postedBy,
     }));
 
     res.status(200).json(formattedProperties);
   } catch (error) {
     console.error("Get Recent Properties Error:", error);
-    res.status(500).json({ message: error.message || "Server Error" });
+
+    res.status(500).json({
+      message: error.message || "Server Error",
+    });
   }
 };
-
 // Update property (edit)
 const updateProperty = async (req, res) => {
   try {
@@ -390,25 +404,28 @@ const getRecentInquiries = async (req, res) => {
   }
 };
 
-// Placeholder for reviews (would need review model)
+// Get recent reviews for admin dashboard
 const getRecentReviews = async (req, res) => {
   try {
-    // Placeholder data - would come from review model
-    const reviews = [
-      {
-        name: "Sushil K.",
-        review: "Great platform! Found a perfect tenant quickly.",
-        property: "Modern Apartment in Lazimpat",
-        rating: 5,
-      },
-      {
-        name: "Aarati P.",
-        review: "Very useful and easy to use.",
-        property: "Beautiful House in Pokhara",
-        rating: 4,
-      },
-    ];
-    res.status(200).json(reviews);
+    const limit = parseInt(req.query.limit) || 10;
+
+    const reviews = await reviewmodel
+      .find()
+      .populate("user", "name email")
+      .populate("property", "title location")
+      .sort({ createdAt: -1 })
+      .limit(limit);
+
+    const formattedReviews = reviews.map((review) => ({
+      _id: review._id,
+      name: review.user?.name || "Anonymous",
+      review: review.comment,
+      property: review.property?.title || "Unknown Property",
+      rating: review.rating,
+      createdAt: review.createdAt,
+    }));
+
+    res.status(200).json(formattedReviews);
   } catch (error) {
     console.error("Get Recent Reviews Error:", error);
     res.status(500).json({ message: error.message || "Server Error" });
@@ -426,6 +443,45 @@ const getAllFavorites = async (req, res) => {
     res.status(200).json(favorites);
   } catch (error) {
     console.error("Get All Favorites Error:", error);
+    res.status(500).json({ message: error.message || "Server Error" });
+  }
+};
+
+// Get all bookings for admin
+const getAllBookings = async (req, res) => {
+  try {
+    const bookings = await bookingmodel
+      .find()
+      .populate("property", "title location images price status")
+      .populate("user", "name email")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json(bookings);
+  } catch (error) {
+    console.error("Get All Bookings Error:", error);
+    res.status(500).json({ message: error.message || "Server Error" });
+  }
+};
+
+// Update booking status for admin
+const updateBookingStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    const booking = await bookingmodel.findByIdAndUpdate(
+      id,
+      { status },
+      { new: true }
+    ).populate("property", "title location").populate("user", "name email");
+
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    res.status(200).json({ message: "Booking status updated successfully", booking });
+  } catch (error) {
+    console.error("Update Booking Status Error:", error);
     res.status(500).json({ message: error.message || "Server Error" });
   }
 };
@@ -554,4 +610,6 @@ module.exports = {
   getRecentInquiries,
   getRecentReviews,
   getAllFavorites,
+  getAllBookings,
+  updateBookingStatus,
 };

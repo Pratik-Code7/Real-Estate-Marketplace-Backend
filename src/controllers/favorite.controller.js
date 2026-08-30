@@ -4,21 +4,11 @@ const add = async (req, res) => {
   const { propertyId } = req.body;
 
   try {
-    const exists = await favoritemodel.findOne({
-      user: req.user.id,
-      property: propertyId,
-    });
-
-    if (exists) {
-      return res.status(400).json({
-        message: "Property is already in favorites",
-      });
-    }
-
-    const favorite = await favoritemodel.create({
-      user: req.user.id,
-      property: propertyId,
-    });
+    const favorite = await favoritemodel.findOneAndUpdate(
+      { user: req.user.id, property: propertyId },
+      { $setOnInsert: { user: req.user.id, property: propertyId } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
     res.status(201).json({
       message: "Favorite added successfully",

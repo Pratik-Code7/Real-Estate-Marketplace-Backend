@@ -178,8 +178,14 @@ const logout = (req, res) => {
   });
 };
 const admin = async (req, res) => {
-  const users = await usermodel.findById(req.user.id);
-  const properties = await propertymodel.find({ postedBy: req.user.id });
-  const favorites = await favoritemodel.find({ user: req.user.id });
+  try {
+    const users = await usermodel.findById(req.user.id);
+    const properties = await propertymodel.find({ postedBy: req.user.id });
+    const favorites = await favoritemodel.find({ user: req.user.id });
+    res.status(200).json({ users, properties, favorites });
+  } catch (error) {
+    console.error("Admin Dashboard Error:", error);
+    res.status(500).json({ message: error.message || "Server Error" });
+  }
 };
 module.exports = { register, login, googleLogin, getMe, logout, admin };
