@@ -20,6 +20,7 @@ const add = async (req, res) => {
       yearBuilt,
       facilities,
       images,
+      coordinates,
     } = req.body;
 
     // Convert images array of objects to array of URLs
@@ -43,6 +44,7 @@ const add = async (req, res) => {
       yearBuilt,
       facilities,
       images: imageUrls,
+      coordinates: coordinates?.lat && coordinates?.lng ? coordinates : undefined,
       postedBy: req.user.id,
       // Listings must be reviewed by an admin before they are published.
       listingStatus: "Pending",
@@ -71,8 +73,35 @@ const del = async (req, res) => {
 };
 
 const dis = async (req, res) => {
-  const display = await propertymodel.find();
-  res.status(200).json(display);
+  try {
+    const { location, propertyType, price } = req.query;
+
+    const query = {};
+
+    // Filter by location (text search - case insensitive)
+    if (location && location.trim() !== "") {
+      query.location = { $regex: location, $options: "i" };
+    }
+
+    // Filter by property type
+    if (propertyType && propertyType !== "All") {
+      query.type = propertyType;
+    }
+
+    // Filter by price
+    if (price && !isNaN(Number(price))) {
+      const priceValue = Number(price);
+      query.price = { $lte: priceValue };
+    }
+
+    console.log("Search query:", query); // Debug log
+    const properties = await propertymodel.find(query).sort({ createdAt: -1 });
+    console.log("Found properties:", properties.length); // Debug log
+    res.status(200).json(properties);
+  } catch (error) {
+    console.error("List Properties Error:", error);
+    res.status(500).json({ message: error.message || "Server Error" });
+  }
 };
 
 const getPropertyById = async (req, res) => {

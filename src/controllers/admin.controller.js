@@ -3,6 +3,7 @@ const propertymodel = require("../models/property.model");
 const favoritemodel = require("../models/favorite.model");
 const bookingmodel = require("../models/booking.model");
 const reviewmodel = require("../models/review.model");
+const Conversation = require("../models/message.model");
 const bcrypt = require("bcrypt");
 
 // Get dashboard statistics
@@ -382,21 +383,36 @@ const verifyUser = async (req, res) => {
 // Placeholder for inquiries (would need inquiry model)
 const getRecentInquiries = async (req, res) => {
   try {
-    // Placeholder data - would come from inquiry model
-    const inquiries = [
-      {
-        name: "Bikash Thapa",
-        property: "Modern Apartment in Lazimpat",
-        message: "Looking for 2BHK apartment",
-        time: "10 mins ago",
-      },
-      {
-        name: "Srijana Gurung",
-        property: "Beautiful House in Pokhara",
-        message: "Is this property still available?",
-        time: "1 hour ago",
-      },
-    ];
+    const limit = parseInt(req.query.limit) || 10;
+
+    // Fetch recent conversations with unread messages or recent activity
+    const conversations = await Conversation.find()
+      .populate("participants", "name email profilePic role")
+      .populate("property", "title type location address price status images")
+      .sort({ lastMessageTime: -1 })
+      .limit(limit);
+
+    // Format conversations as inquiries for the admin dashboard
+    const inquiries = conversations.map((conversation) => {
+      // Find the participant who is not the admin (assuming admin is checking these)
+      const otherParticipant = conversation.participants.find(
+        (p) => p.role !== "admin"
+      ) || conversation.participants[0];
+
+      return {
+        _id: conversation._id,
+        name: otherParticipant?.name || "Unknown User",
+        email: otherParticipant?.email || "",
+        message: conversation.lastMessage || "No message",
+        property: conversation.property?.title || "General inquiry",
+        propertyId: conversation.property?._id || null,
+        time: conversation.lastMessageTime || conversation.createdAt,
+        createdAt: conversation.createdAt,
+        unreadBy: conversation.unreadBy,
+        participants: conversation.participants,
+      };
+    });
+
     res.status(200).json(inquiries);
   } catch (error) {
     console.error("Get Recent Inquiries Error:", error);
@@ -453,7 +469,7 @@ const getAllBookings = async (req, res) => {
     const bookings = await bookingmodel
       .find()
       .populate("property", "title location images price status")
-      .populate("user", "name email")
+      .populate("user", "name email phone")
       .sort({ createdAt: -1 });
 
     res.status(200).json(bookings);
@@ -473,7 +489,7 @@ const updateBookingStatus = async (req, res) => {
       id,
       { status },
       { new: true }
-    ).populate("property", "title location").populate("user", "name email");
+    ).populate("property", "title location").populate("user", "name email phone");
 
     if (!booking) {
       return res.status(404).json({ message: "Booking not found" });

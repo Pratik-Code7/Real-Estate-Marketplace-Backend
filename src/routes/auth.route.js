@@ -8,4 +8,5 @@ router.post("/google", authController.googleLogin);
 router.get("/", isLoggedIn, authController.getMe);
 router.post("/logout", authController.logout);
 router.post("/admin", authAdmin, authController.admin);
+router.put("/profile", isLoggedIn, authController.updateProfile);
 module.exports = router;

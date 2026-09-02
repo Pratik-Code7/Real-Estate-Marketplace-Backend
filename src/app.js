@@ -1,19 +1,21 @@
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const app = express();
 const cookieParser = require("cookie-parser");
 const connectDB = require("./db/db");
 connectDB();
+app.set("trust proxy", 1);
 app.use(express.json());
 app.use(cookieParser());
-app.use("/Rent_UI", express.static("public"));
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://localhost:3000"],
+    origin: process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : ["http://localhost:5173", "http://localhost:3000"],
     // origin: "*",
     credentials: true,
   }),
 );
+app.use(express.static(path.join(__dirname, "../public")));
 const authRoutes = require("./routes/auth.route");
 const FavRoutes = require("./routes/favorite.route");
 const listingRoute = require("./routes/listing.route");
@@ -35,5 +37,9 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/bookings", bookingRoute);
 app.use("/api/reviews", reviewRoute);
+
+app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
+  res.sendFile(path.join(__dirname, "../public/index.html"));
+});
 
 module.exports = app;

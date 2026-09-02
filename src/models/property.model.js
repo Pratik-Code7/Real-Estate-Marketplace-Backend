@@ -9,7 +9,7 @@ const propertySchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["Apartment", "House", "Villa", "Office"],
+      enum: ["Apartment", "House", "Villa", "Office", "Room", "Flat", "Shop", "Land", "Commercial Property", "Other"],
       required: true,
     },
     status: {
@@ -35,15 +35,10 @@ const propertySchema = new mongoose.Schema(
     },
 
     // Location
-    country: {
-      type: String,
-      trim: true,
-      default: "",
-    },
     location: {
       type: String, // City, e.g. Kathmandu, Pokhara
-      required: true,
       trim: true,
+      default: "",
     },
     address: {
       type: String,

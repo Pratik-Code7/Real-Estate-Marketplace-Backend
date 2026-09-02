@@ -62,7 +62,7 @@ const initiatePayment = async (req, res) => {
     const khaltiResponse = await axios.post(
       "https://a.khalti.com/api/v2/epayment/initiate/",
       {
-        return_url: `${frontendBaseUrl}/Rent_UI/payment/success`,
+        return_url: `${frontendBaseUrl}/payment/success`,
         website_url: frontendBaseUrl,
         amount: amountInPaisa,
         purchase_order_id: payment._id.toString(),
@@ -270,7 +270,66 @@ const verifyPayment = async (req, res) => {
     });
   }
 };
+// ===============================
+// GET USER PAYMENTS
+// ===============================
+const getUserPayments = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const payments = await Payment.find({ user: userId })
+      .populate("property", "title location price images status")
+      .populate(
+        "booking",
+        "status paymentStatus transactionType checkIn checkOut totalPrice advancePercentage advanceAmount remainingAmount",
+      )
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      payments,
+    });
+  } catch (error) {
+    console.error("Error fetching user payments:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch payments",
+      error: error.message,
+    });
+  }
+};
+
+// ===============================
+// GET ALL PAYMENTS (ADMIN)
+// ===============================
+const getAllPayments = async (req, res) => {
+  try {
+    const payments = await Payment.find()
+      .populate("user", "name email phone")
+      .populate("property", "title location price images status")
+      .populate(
+        "booking",
+        "status paymentStatus transactionType checkIn checkOut totalPrice advancePercentage advanceAmount remainingAmount",
+      )
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      payments,
+    });
+  } catch (error) {
+    console.error("Error fetching all payments:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch payments",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   initiatePayment,
   verifyPayment,
+  getUserPayments,
+  getAllPayments,
 };

@@ -146,7 +146,7 @@ const deleteReview = async (req, res) => {
 const getAllReviews = async (req, res) => {
   try {
     const reviews = await Review.find()
-      .populate("user", "name email")
+      .populate("user", "name email profilePic")
       .populate("property", "title location")
       .sort({ createdAt: -1 });
 

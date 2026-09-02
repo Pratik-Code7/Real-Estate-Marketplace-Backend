@@ -37,7 +37,7 @@ const createBooking = async (req, res) => {
     // Determine transaction type based on property status
     const propertyStatus = property.status.toLowerCase();
     const transactionType =
-      propertyStatus === "for rent" ? "ADVANCE RENT" : "ADVANCE TOKEN";
+      propertyStatus === "for rent" ? "RENT" : "BUY_ADVANCE";
 
     let bookingData = {
       property: propertyId,

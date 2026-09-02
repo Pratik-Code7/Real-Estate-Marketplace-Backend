@@ -10,7 +10,7 @@ const server = createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173",
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
     credentials: true,
   },
 });
@@ -170,8 +170,10 @@ function checkMessagingPermission(sender, recipient) {
 // netstat -ano | findstr :3000
 // taskkill /PID <pid> /F
 
-server.listen(3000, () => {
-  console.log("Server is running on port 3000");
+const port = process.env.PORT || 3000;
+
+server.listen(port, () => {
+  console.log(`Server is running on port ${port}`);
 }).on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
     console.error('Error: Port 3000 already in use. Please kill the existing process.');
